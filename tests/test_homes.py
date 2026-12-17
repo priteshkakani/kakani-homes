@@ -1,0 +1,63 @@
+"""End-to-end checks for kakanihomes.com, using the fake Firestore from the kakani-advisory test harness.
+Run: python3 tests/test_homes.py  (needs ../kakani-advisory checked out next to this repo)"""
+import asyncio, os, sys
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ADV = os.path.join(os.path.dirname(HERE), "kakani-advisory", "tests", "e2e", "test_e2e.py")
+__file__ = ADV
+src = open(ADV).read(); exec(src[:src.index("async def main")])
+P, F = [], []
+def ok(c, m): (P if c else F).append(m); print(("PASS " if c else "FAIL ") + m)
+
+async def main():
+    import functools, http.server, threading
+    h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=HERE)
+    http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8798), h); threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = "http://127.0.0.1:8798"
+    from playwright.async_api import async_playwright
+    errs = []
+    async with async_playwright() as p:
+        b = await p.chromium.launch()
+        ctx = await ctx_for(b); pg = await ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+        await pg.goto(base + "/"); await pg.wait_for_timeout(1200)
+        ok("Kakani Homes" in await pg.title() and await pg.locator(".kh-hero h1").count() == 1, "home page loads with Kakani Homes title")
+        ok(await pg.locator("#pr-latest .pr-item").count() == 8, "home shows 8 featured listings")
+        tabs = await pg.evaluate("[...document.querySelectorAll('#primary-nav .dd-toggle')].map(b=>b.textContent.replace('▾','').trim())")
+        ok(tabs == ["Buy", "Rent", "Sell", "Manage", "Home Loans", "Interiors", "Tools"], f"top menu {tabs}")
+        await pg.click(".kh-tab[data-purpose=rent]"); await pg.select_option("#kh-form [name=city]", "Pune"); await pg.click("#kh-form button[type=submit]"); await pg.wait_for_timeout(1500)
+        ok("/search/" in pg.url and "purpose=rent" in pg.url and "city=Pune" in pg.url and "type=" not in pg.url, f"home search goes to results {pg.url}")
+        ok((await pg.inner_text("#sy-h1")) == "Properties for rent in Pune" and await pg.locator("#pr-grid .sy-card").count() > 0, "results page shows Pune rentals")
+        await pg.goto(base + "/sale/apartments-for-sale-in-mumbai/?view=map"); await pg.wait_for_timeout(1800)
+        n = int((await pg.inner_text("#pr-count")).split()[0])
+        ok(await pg.evaluate("document.querySelectorAll('#sy-leaf .sy-pin').length") == n and n > 10, f"Mumbai map view shows {n} pins")
+        await pg.goto(base + "/listing/?id=sample-1"); await pg.wait_for_timeout(1500)
+        ok("SAMPLE LISTING" in await pg.inner_text("#pr-dmain"), "listing page shows sample badge")
+        f = pg.locator("#property-enquiry-form")
+        await f.locator("[name=name]").fill("Test Buyer"); await f.locator("[name=phone]").fill("9876512345"); await f.locator("[name=consent]").check()
+        await f.locator("button[type=submit]").click(); await pg.wait_for_timeout(1500)
+        lead = await pg.evaluate("Object.values(window.__store).find(v=>v && v.form==='property-enquiry') || null")
+        ok(bool(lead) and "sample-1" in lead.get("product", ""), "listing enquiry saves a lead to the shared CRM")
+        hrefs = await pg.evaluate("[...document.querySelectorAll('a[href]')].map(a=>a.getAttribute('href'))")
+        ok(not [h for h in hrefs if h.startswith("/") and h.split("/")[1].split("?")[0] in ("loans", "calculators", "insurance", "legal", "account")], "links to loans/insurance pages point to kakaniwealth.com")
+        await pg.evaluate("localStorage.clear()"); await pg.goto(base + "/post/"); await pg.wait_for_timeout(600)
+        f = pg.locator("#property-post-form")
+        await f.locator("[name=name]").fill("Owner"); await f.locator("[name=phone]").fill("9876501234"); await f.locator("[name=p_loc]").fill("Savedi")
+        await f.locator("[name=p_area]").fill("1100"); await f.locator("[name=p_price]").fill("6500000"); await f.locator("[name=p_owner]").check(); await f.locator("[name=consent]").check()
+        await f.locator("button[type=submit]").click(); await pg.wait_for_timeout(1500)
+        ok(await pg.evaluate("Object.values(window.__store).some(v=>v && v.form==='property-post' && v.note.includes('Savedi'))"), "post property saves an owner lead")
+        await ctx.close()
+        for w in (360, 768, 1280, 1440):
+            ctx = await ctx_for(b, width=w); pg = await ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e))); bad = []
+            for u in ["/", "/search/", "/sale/apartments-for-sale-in-mumbai/", "/listing/?id=sample-3", "/post/", "/interiors/", "/finance/"]:
+                await pg.goto(base + u); await pg.wait_for_timeout(400)
+                if await pg.evaluate("document.documentElement.scrollWidth") > w + 1: bad.append(u)
+            if w >= 1280:
+                over = await pg.evaluate("(()=>{const h=document.querySelector('.header-inner');const r=h.getBoundingClientRect();return [...h.querySelectorAll('a,button')].filter(e=>e.offsetParent).some(e=>e.getBoundingClientRect().right>r.right+1)})()")
+                ok(not over, f"header fits at {w}px")
+            ok(not bad, f"no horizontal scroll at {w}px {bad}")
+            await ctx.close()
+        ok(not errs, f"no JavaScript errors {errs[:3]}")
+        await b.close()
+    print(f"\n{len(P)} passed, {len(F)} failed"); sys.exit(1 if F else 0)
+
+asyncio.run(main())
