@@ -50,7 +50,8 @@
     ROWS = (rows || []).concat(DEMO || window.KW_SHOW_SAMPLES !== false ? SAMPLES : []);
     var latest = $("#pr-latest");
     if (latest) {
-      var real = ROWS.filter(function (p) { return !isS(p); }), pool = real.length >= 6 ? real : real.concat(ROWS.filter(isS));
+      var lc = latest.dataset.city, src = lc ? ROWS.filter(function (p) { return p.city === lc; }) : ROWS;
+      var real = src.filter(function (p) { return !isS(p); }), pool = real.length >= 6 ? real : real.concat(src.filter(isS));
       var l = pool.slice().sort(function (a, b) { return (isS(a) - isS(b)) || String(b.postedOn).localeCompare(String(a.postedOn)); }).slice(0, +latest.dataset.limit || 6);
       latest.innerHTML = l.length ? l.map(mini).join("") : '<div class="pr-empty"><p>No owner listings yet. <a href="/post/">Post yours free</a>.</p></div>';
     }

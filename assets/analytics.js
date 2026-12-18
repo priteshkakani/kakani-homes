@@ -2,12 +2,12 @@
 // Never send names, phone numbers, emails, amounts or other personal or financial data: events carry only
 // the event name, page path, form type and product key.
 window.KW_ANALYTICS = {
-  ga4: "G-MYCQNWZ3WM", // Google Analytics 4 (sent via gtag directly)
-  gtm: "GTM-NVW343L6", // Google Tag Manager (do NOT add a GA4 tag inside GTM: GA4 is sent directly)
+  ga4: "G-BQ41RZYMPD", // Google Analytics 4 (sent via gtag directly)
+  gtm: "GTM-PV2V43PJ", // Google Tag Manager (do NOT add a GA4 tag inside GTM: GA4 is sent directly)
   ads: "",        // e.g. "AW-XXXXXXXXX" (Google Ads conversion tracking)
   adsLeadLabel: "", // conversion label for a saved enquiry
   metaPixel: "",  // e.g. "123456789012345" (Meta Pixel)
-  clarity: "zu9vpevvi0", // Microsoft Clarity (project set to Strict masking)
+  clarity: "zusd73ve8s", // Microsoft Clarity (project set to Strict masking)
 };
 (function () {
   const A = window.KW_ANALYTICS, on = A.ga4 || A.gtm || A.ads || A.metaPixel || A.clarity;
