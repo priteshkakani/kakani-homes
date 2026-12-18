@@ -16,6 +16,12 @@ async def main():
     base = "http://127.0.0.1:8798"
     from playwright.async_api import async_playwright
     errs = []
+    import glob, re as _re
+    wrong = set()
+    for f in glob.glob(os.path.join(HERE, "**/*.html"), recursive=True):
+        for u in _re.findall(r'href="https://kakaniwealth\.com(/[^"#?]*)', open(f).read()):
+            if u != "/" and (os.path.exists(os.path.join(HERE, u.strip("/"), "index.html")) or os.path.isfile(os.path.join(HERE, u.strip("/")))): wrong.add(u)
+    ok(not wrong, f"no link sends a kakanihomes page to kakaniwealth.com {sorted(wrong)[:5]}")
     async with async_playwright() as p:
         b = await p.chromium.launch()
         ctx = await ctx_for(b); pg = await ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
@@ -35,6 +41,9 @@ async def main():
         await pg.click(".kh-tab[data-purpose=rent]"); await pg.select_option("#kh-form [name=city]", "Pune"); await pg.click("#kh-form button[type=submit]"); await pg.wait_for_timeout(1500)
         ok("/search/" in pg.url and "purpose=rent" in pg.url and "city=Pune" in pg.url and "type=" not in pg.url, f"home search goes to results {pg.url}")
         ok((await pg.inner_text("#sy-h1")) == "Properties for rent in Pune" and await pg.locator("#pr-grid .sy-card").count() > 0, "results page shows Pune rentals")
+        await pg.goto(base + "/"); href = await pg.evaluate("[...document.querySelectorAll('#primary-nav .nav-dd:first-child a')].find(a=>a.textContent.trim()==='Thane').getAttribute('href')")
+        await pg.goto(base + href); await pg.wait_for_timeout(800)
+        ok(pg.url.endswith("/thane-real-estate/") and (await pg.inner_text("h1")) == "Thane Real Estate", f"Cities menu opens the Thane page on this site ({pg.url})")
         await pg.goto(base + "/city/pune/"); await pg.wait_for_timeout(1500)
         ok(pg.url.endswith("/pune-real-estate/"), f"old city URL redirects ({pg.url})")
         ok((await pg.inner_text("h1")) == "Pune Real Estate" and int(await pg.inner_text(".khc-stats [data-count=all]")) == 18, "Pune page counts its listings live")
