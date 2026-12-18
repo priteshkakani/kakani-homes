@@ -23,10 +23,23 @@ async def main():
         ok("Kakani Homes" in await pg.title() and await pg.locator(".kh-hero h1").count() == 1, "home page loads with Kakani Homes title")
         ok(await pg.locator("#pr-latest .pr-item").count() == 8, "home shows 8 featured listings")
         tabs = await pg.evaluate("[...document.querySelectorAll('#primary-nav .dd-toggle')].map(b=>b.textContent.replace('▾','').trim())")
-        ok(tabs == ["Buy", "Rent", "Sell", "Manage", "Home Loans", "Interiors", "Tools"], f"top menu {tabs}")
+        ok(tabs == ["Cities", "Buy", "Rent", "Sell", "Home Loans", "Interiors", "Manage", "Tools"], f"top menu {tabs}")
+        ok(await pg.locator(".kh-partner[href='/partner-with-us/']").is_visible(), "Partner with us button at top right")
+        ints = await pg.evaluate("[...[...document.querySelectorAll('.nav-dd')].find(d=>d.querySelector('.dd-toggle').textContent.includes('Interiors')).querySelectorAll('.dd-menu a')].map(a=>a.textContent)")
+        ok(len(ints) >= 18 and "Modular Kitchen" in ints and "Pooja Room" in ints and "3 BHK Interiors" in ints, f"Interiors menu has all sub-tabs ({len(ints)})")
+        an = open(os.path.join(HERE, "assets/analytics.js")).read()
+        ok("G-BQ41RZYMPD" in an and "GTM-PV2V43PJ" in an and "zusd73ve8s" in an and "G-MYCQNWZ3WM" not in an, "Kakani Homes analytics IDs (GA4, GTM, Clarity)")
         await pg.click(".kh-tab[data-purpose=rent]"); await pg.select_option("#kh-form [name=city]", "Pune"); await pg.click("#kh-form button[type=submit]"); await pg.wait_for_timeout(1500)
         ok("/search/" in pg.url and "purpose=rent" in pg.url and "city=Pune" in pg.url and "type=" not in pg.url, f"home search goes to results {pg.url}")
         ok((await pg.inner_text("#sy-h1")) == "Properties for rent in Pune" and await pg.locator("#pr-grid .sy-card").count() > 0, "results page shows Pune rentals")
+        await pg.goto(base + "/city/pune/"); await pg.wait_for_timeout(1200)
+        ok((await pg.inner_text("h1")) == "Real estate in Pune" and await pg.locator("#pr-latest .pr-item").count() >= 1 and all(["Pune" in t for t in await pg.locator("#pr-latest .pr-item").all_inner_texts()]), "Pune city page shows only Pune listings")
+        for u in ["/interiors/modular-kitchen/", "/interiors/pooja-room/", "/partner-with-us/", "/cities/"]:
+            r = await pg.goto(base + u); ok(r.status == 200 and await pg.locator("h1").count() == 1, f"{u} loads")
+        await pg.goto(base + "/interiors/modular-kitchen/"); f = pg.locator("#interiors-modular-kitchen-form")
+        await f.locator("[name=name]").fill("Int Test"); await f.locator("[name=phone]").fill("9876511111"); await f.locator("[name=consent]").check(); await f.locator("button[type=submit]").click(); await pg.wait_for_timeout(1500)
+        ok(await pg.evaluate("Object.values(window.__store).some(v=>v && v.form==='interiors-modular-kitchen')"), "interiors consultation saves a lead")
+        await pg.evaluate("localStorage.clear()")
         await pg.goto(base + "/sale/apartments-for-sale-in-mumbai/?view=map"); await pg.wait_for_timeout(1800)
         n = int((await pg.inner_text("#pr-count")).split()[0])
         ok(await pg.evaluate("document.querySelectorAll('#sy-leaf .sy-pin').length") == n and n > 10, f"Mumbai map view shows {n} pins")
@@ -48,7 +61,7 @@ async def main():
         await ctx.close()
         for w in (360, 768, 1280, 1440):
             ctx = await ctx_for(b, width=w); pg = await ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e))); bad = []
-            for u in ["/", "/search/", "/sale/apartments-for-sale-in-mumbai/", "/listing/?id=sample-3", "/post/", "/interiors/", "/finance/"]:
+            for u in ["/", "/search/", "/sale/apartments-for-sale-in-mumbai/", "/listing/?id=sample-3", "/post/", "/interiors/", "/finance/", "/city/mumbai/", "/interiors/wardrobe/", "/partner-with-us/"]:
                 await pg.goto(base + u); await pg.wait_for_timeout(400)
                 if await pg.evaluate("document.documentElement.scrollWidth") > w + 1: bad.append(u)
             if w >= 1280:
