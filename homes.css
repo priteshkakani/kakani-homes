@@ -422,3 +422,21 @@ body.kh-modal-open { overflow: hidden; }
 .sy-stack { grid-template-columns: minmax(0, 1fr); } .sy-box { min-width: 0; } .sy-cityt { flex-direction: row; }
 .kh .sy-cityt { display: flex !important; flex-direction: row !important; align-items: center; } .kh .sy-cityt span { flex: none; } .kh h1:not(.sy-hero h1):not(.sy-hero2 h1), .kh h2, .kh h3 { color: #0b0b0b; } .kh .sy-hero h1, .kh .sy-hero2 h1, .kh .sy-main > .sy-hero h1 { color: #fff; } .kh .sy-pocket h2 { color: #0b0b0b; }
 @media (max-width: 700px) { .sy-wc { min-height: 0; } }
+/* v5: app block */
+.sy-app { display: flex; gap: 28px; align-items: center; justify-content: space-between; background: linear-gradient(120deg, #0b0b0b 0%, #1c1c1c 70%, #2a2306 100%); color: #fff; }
+.kh .sy-app h2 { color: #fff; margin: 0 0 6px; }
+.sy-app p { color: #d6d6d6; }
+.sy-app-btns { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0 10px; }
+.sy-store { display: inline-flex; align-items: center; gap: 10px; background: #000; color: #fff; border: 1px solid #555; border-radius: 10px; padding: 8px 16px; cursor: pointer; font: inherit; text-align: left; min-height: 48px; }
+.sy-store:hover { border-color: var(--sy-y, #ffd21f); }
+.sy-store small { display: block; font-size: .7rem; color: #bbb; line-height: 1; }
+.sy-store span:last-child { font-weight: 700; font-size: 1rem; line-height: 1.2; }
+.sy-store-ic { font-size: 1.4rem; color: var(--sy-y, #ffd21f); }
+.sy-app-help { background: #fff8d6; color: #222; border-radius: 10px; padding: 10px 14px; margin: 6px 0; font-size: .92rem; }
+.sy-app-note { color: #9be79b !important; font-weight: 600; }
+.sy-app-small { font-size: .82rem; color: #aaa !important; }
+.sy-app-qr { text-align: center; flex: none; }
+.sy-app-qr img { background: #fff; border-radius: 12px; padding: 6px; display: block; }
+.sy-app-qr small { color: #bbb; display: block; margin-top: 6px; }
+.sy-steps2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 700px) { .sy-app { flex-direction: column; align-items: flex-start; } .sy-app-qr { display: none; } .sy-steps2 { grid-template-columns: 1fr; } }
