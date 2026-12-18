@@ -174,7 +174,7 @@
         var k = el.dataset.count, v = 0;
         if (k === "all") v = mine.length; else if (k === "sale") v = n(function (r) { return r.purpose === "sell"; }); else if (k === "rent") v = n(function (r) { return r.purpose === "rent"; });
         else if (k === "real") v = real.length;
-        else { var p = k.split(":"); v = n(function (r) { return (p[0] === "sale" ? r.purpose === "sell" : r.purpose === "rent") && (p[1] === "bhk" ? (p[2] === "4" ? r.bhk >= 4 : String(r.bhk) === p[2]) : p[1] === "loc" ? r.locality === decodeURIComponent(p[2]) : p[1] === "max" ? r.price <= +p[2] : p[1] === "min" ? r.price > +p[2] : true); }); }
+        else { var p = k.split(":"); v = n(function (r) { return (p[0] === "sale" ? r.purpose === "sell" : r.purpose === "rent") && (p[1] === "bhk" ? (p[2] === "4" ? r.bhk >= 4 : String(r.bhk) === p[2]) : p[1] === "loc" ? r.locality === decodeURIComponent(p[2]) : p[1] === "max" ? r.price <= +p[2] : p[1] === "min" ? r.price > +p[2] : p[1] === "ready" ? (r.age && r.age !== "Under construction") : p[1] === "uc" ? r.age === "Under construction" : true); }); }
         el.textContent = v;
       });
       // carousel
@@ -193,12 +193,106 @@
       tabs.innerHTML = '<button type="button" class="is-on" data-loc="">All</button>' + locs.slice(0, 8).map(function (l) { return '<button type="button" data-loc="' + esc(l) + '">' + esc(l) + "</button>"; }).join("");
       tabs.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; $$("button", tabs).forEach(function (x) { x.classList.toggle("is-on", x === b); }); draw(b.dataset.loc); track.scrollLeft = 0; });
       draw("");
+      welcome(rows, mine);
+      var lt = $("#sy-loctabs");
+      if (lt) lt.addEventListener("click", function (e) {
+        var b = e.target.closest("button"); if (!b) return;
+        $$("button", lt).forEach(function (x) { x.classList.toggle("is-on", x === b); });
+        var box = $("#sy-locs"), cards = $$(".sy-loc", box), key = b.dataset.sort;
+        var cnt = function (el, k) { var v = el.querySelector('[data-count^="' + k + ':loc"]'); return v ? +v.textContent || 0 : 0; };
+        cards.sort(function (a, b2) { return key === "all" ? 0 : cnt(b2, key) - cnt(a, key); }).forEach(function (el) { box.appendChild(el); });
+      });
       $$(".kh-car-nav").forEach(function (b) { b.addEventListener("click", function () { track.scrollBy({ left: (b.dataset.dir === "next" ? 1 : -1) * track.clientWidth * 0.8, behavior: "smooth" }); }); });
     }
     document.addEventListener("kw:props", function (e) { fill(e.detail); });
     if (window.kwPropRows && window.kwPropRows()) fill(window.kwPropRows());
   }
 
-  // valuation and other lead forms on the city page use the shared lead pipeline (script.js); nothing else to do here.
+  /* ------------------------------------------------------------------ welcome cards */
+  function lastSearch() { try { return JSON.parse(localStorage.getItem("kh_last") || "null"); } catch (e) { return null; } }
+  function welcome(rows, mine) {
+    var city = CITY && CITY.dataset.city, last = lastSearch();
+    if (FB && FB.user && $("#sy-wh")) $("#sy-wh").textContent = "Welcome back, " + (FB.user.displayName || "").split(" ")[0] + "!";
+    else if ((last || LIST.length) && $("#sy-wh")) $("#sy-wh").textContent = "Welcome back!";
+    // last search
+    if (last && $("#sy-last")) {
+      var u = new URLSearchParams(last.q), chips = [];
+      if (u.get("bhk")) chips.push((u.get("bhk") === "4" ? "4+" : u.get("bhk")) + " BHK"); if (u.get("type")) chips.push(u.get("type").split(" /")[0]); if (u.get("q")) chips.push(u.get("q"));
+      if (u.get("max")) chips.push("Under " + inr(+u.get("max"))); if (u.get("furnish")) chips.push(u.get("furnish"));
+      $("#sy-last").innerHTML = '<div class="sy-lastbox"><p>🔍 ' + esc(last.h || "Your search") + "</p>" + (chips.length ? "<p>" + chips.map(function (c) { return '<span class="sy-pill sy-pill-y">' + esc(c) + "</span>"; }).join(" ") + "</p>" : "") + "</div>";
+      $("#sy-last-link").href = "/search/?" + last.q;
+    }
+    // recommendations: same purpose/city/BHK as last search, or similar to shortlisted homes
+    if ($("#sy-rec")) {
+      var basis = null, recs = [];
+      if (last) { var lu = new URLSearchParams(last.q); basis = { purpose: lu.get("purpose") || "sell", city: lu.get("city") || city, bhk: lu.get("bhk") }; }
+      else if (LIST.length) { var f = rows.filter(function (r) { return r.id === LIST[0]; })[0]; if (f) basis = { purpose: f.purpose, city: f.city, bhk: String(f.bhk) }; }
+      if (basis) recs = rows.filter(function (r) { return r.purpose === basis.purpose && (!basis.city || r.city === basis.city) && (!basis.bhk || String(r.bhk) === basis.bhk) && LIST.indexOf(r.id) < 0; }).slice(0, 3);
+      if (recs.length) {
+        $("#sy-rec").innerHTML = recs.map(function (r) { return '<a class="sy-mini" href="/listing/?id=' + encodeURIComponent(r.id) + '"><b>' + esc(window.kwPropPrice(r)) + "</b><span>" + esc(window.kwPropTitle(r)) + " · " + esc(r.locality) + (r.sample ? " · SAMPLE" : "") + "</span></a>"; }).join("");
+        $("#sy-rec-link").href = "/search/?" + new URLSearchParams(Object.keys(basis).reduce(function (o, k) { if (basis[k]) o[k] = basis[k]; return o; }, {})).toString();
+      }
+    }
+    // shortlist card
+    if ($("#sy-short") && LIST.length) {
+      var saved = LIST.map(function (id) { return rows.filter(function (r) { return r.id === id; })[0]; }).filter(Boolean).slice(0, 3);
+      if (saved.length) $("#sy-short").innerHTML = saved.map(function (r) { return '<a class="sy-mini" href="/listing/?id=' + encodeURIComponent(r.id) + '"><b>' + esc(window.kwPropPrice(r)) + "</b><span>" + esc(window.kwPropTitle(r)) + " · " + esc(r.locality) + "</span></a>"; }).join("") + (LIST.length > 3 ? '<p class="sy-wsub">+' + (LIST.length - 3) + " more</p>" : "");
+    }
+    paintCmp();
+  }
+
+  /* ------------------------------------------------------------------ remember the last search */
+  if (location.pathname === "/search/" || /^\/(sale|rent)\//.test(location.pathname)) {
+    document.addEventListener("kw:props", function () {
+      setTimeout(function () {
+        var q = location.search.replace(/^\?/, "").replace(/(^|&)view=map/, ""), h = (document.getElementById("sy-h1") || {}).textContent || "";
+        if (q || h) try { localStorage.setItem("kh_last", JSON.stringify({ q: q, h: h, at: Date.now() })); } catch (e) {}
+      }, 400);
+    });
+  }
+
+  /* ------------------------------------------------------------------ compare (up to 3) */
+  var CK = "kh_compare";
+  function cmpList() { try { return JSON.parse(localStorage.getItem(CK) || "[]").slice(0, 3); } catch (e) { return []; } }
+  function cmpSave(a) { try { localStorage.setItem(CK, JSON.stringify(a.slice(0, 3))); } catch (e) {} }
+  function paintCmp() {
+    var a = cmpList();
+    $$(".kh-cmp").forEach(function (b) { var on = a.indexOf(b.dataset.pid) >= 0; b.classList.toggle("is-on", on); b.textContent = on ? "✓ Added to compare" : "+ Compare"; });
+    var bar = $("#kh-cmpbar");
+    if (!bar) { bar = document.createElement("div"); bar.id = "kh-cmpbar"; bar.setAttribute("role", "region"); bar.setAttribute("aria-label", "Compare"); document.body.appendChild(bar); }
+    bar.hidden = !a.length || location.pathname === "/compare/";
+    bar.innerHTML = '<span><b>' + a.length + "</b> of 3 selected to compare</span>" + '<button type="button" class="link-btn" id="kh-cmpclear">Clear</button><a class="btn sy-btn-yellow" href="/compare/">Compare now</a>';
+    if ($("#sy-cmp") && a.length) { var w = $("#sy-cmp .sy-wempty"); if (w) w.innerHTML = "<b>" + a.length + " of 3</b> properties added. Add up to 3, then compare."; }
+    if ($("#kh-compare")) renderCompare();
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".kh-cmp");
+    if (b) {
+      e.preventDefault(); e.stopPropagation();
+      var a = cmpList(), i = a.indexOf(b.dataset.pid);
+      if (i >= 0) a.splice(i, 1); else if (a.length >= 3) { toast("You can compare up to 3 properties. Remove one first."); return; } else a.push(b.dataset.pid);
+      cmpSave(a); paintCmp(); if (i < 0) toast("Added to compare (" + a.length + " of 3)");
+      return;
+    }
+    if (e.target.id === "kh-cmpclear") { cmpSave([]); paintCmp(); }
+    var rm = e.target.closest("[data-cmp-rm]"); if (rm) { var a2 = cmpList().filter(function (x) { return x !== rm.dataset.cmpRm; }); cmpSave(a2); paintCmp(); }
+    var vt = e.target.closest('a[href="#kh-val-tab"]'); if (vt) { e.preventDefault(); var t = document.getElementById("kh-val-tab"); if (t) { t.click(); t.scrollIntoView({ behavior: "smooth", block: "center" }); } }
+  }, true);
+  document.addEventListener("kw:props", paintCmp);
+  function renderCompare() {
+    var rows = window.kwPropRows ? window.kwPropRows() : null, box = $("#kh-compare"); if (!rows) return;
+    var a = cmpList().map(function (id) { return rows.filter(function (r) { return r.id === id; })[0]; }).filter(Boolean);
+    if (!a.length) { box.innerHTML = '<div class="pr-empty"><h3>Nothing to compare yet</h3><p>Tap <b>+ Compare</b> on up to 3 properties, then come back here.</p><a class="btn sy-btn-yellow" href="/search/">Browse properties</a></div>'; return; }
+    var psf = function (r) { return r.purpose === "sell" && r.area ? "₹" + Math.round(r.price / r.area).toLocaleString("en-IN") : "—"; };
+    var F = [["Price", function (r) { return window.kwPropPrice(r); }], ["Price per sq ft", psf], ["Type", function (r) { return r.ptype; }], ["BHK", function (r) { return r.bhk || "—"; }],
+      ["Carpet area", function (r) { return r.area + " sq ft"; }], ["Locality", function (r) { return r.locality + ", " + r.city; }], ["Furnishing", function (r) { return r.furnish || "—"; }],
+      ["Status", function (r) { return r.age === "Under construction" ? "Under construction" : r.age ? "Ready to move" : "—"; }], ["Age", function (r) { return r.age || "—"; }], ["Floor", function (r) { return r.floor || "—"; }],
+      ["Bathrooms", function (r) { return r.bath || "—"; }], ["Parking", function (r) { return r.parking || "—"; }], ["Amenities", function (r) { return (r.amenities || []).join(", ") || "—"; }], ["Listing", function (r) { return r.sample ? "SAMPLE (not real)" : "Posted by owner"; }]];
+    box.innerHTML = '<div class="kh-cmp-wrap"><table class="kh-cmp-t"><thead><tr><th scope="col"><span class="sr-only">Feature</span></th>' + a.map(function (r) {
+      return '<th scope="col"><div class="kh-cmp-img" style="--h:' + ((r.lat || 1) * 997 % 360 | 0) + '">' + (r.ptype.indexOf("villa") > 0 ? "🏡" : "🏢") + "</div><a href=\"/listing/?id=" + encodeURIComponent(r.id) + '">' + esc(window.kwPropTitle(r)) + '</a><button type="button" class="link-btn" data-cmp-rm="' + esc(r.id) + '">Remove</button></th>';
+    }).join("") + "</tr></thead><tbody>" + F.map(function (f) { return '<tr><th scope="row">' + f[0] + "</th>" + a.map(function (r) { return "<td>" + esc(f[1](r)) + "</td>"; }).join("") + "</tr>"; }).join("") +
+      "<tr><th scope=\"row\"></th>" + a.map(function (r) { return '<td><a class="btn sy-btn-yellow" href="/listing/?id=' + encodeURIComponent(r.id) + '#property-enquiry-form">Contact</a></td>'; }).join("") + "</tr></tbody></table></div>";
+  }
   paint();
+  paintCmp();
 })();
