@@ -300,7 +300,8 @@
 /* ---- App install (PWA) ---- */
 (function () {
   if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(127\.0\.0\.1|localhost)$/.test(location.hostname))) {
-    window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });
+    var reg = function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); };
+    if (document.readyState === "complete") reg(); else window.addEventListener("load", reg);
   }
   var deferred = null;
   var ua = navigator.userAgent || "";
