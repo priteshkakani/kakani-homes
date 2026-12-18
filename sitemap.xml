@@ -2,16 +2,11 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://kakanihomes.com/about/</loc></url>
   <url><loc>https://kakanihomes.com/affordability-calculator/</loc></url>
+  <url><loc>https://kakanihomes.com/ahilyanagar-real-estate/</loc></url>
+  <url><loc>https://kakanihomes.com/bengaluru-real-estate/</loc></url>
   <url><loc>https://kakanihomes.com/cities/</loc></url>
-  <url><loc>https://kakanihomes.com/city/ahilyanagar/</loc></url>
-  <url><loc>https://kakanihomes.com/city/bengaluru/</loc></url>
-  <url><loc>https://kakanihomes.com/city/hyderabad/</loc></url>
-  <url><loc>https://kakanihomes.com/city/mumbai/</loc></url>
-  <url><loc>https://kakanihomes.com/city/nashik/</loc></url>
-  <url><loc>https://kakanihomes.com/city/navi-mumbai/</loc></url>
-  <url><loc>https://kakanihomes.com/city/pune/</loc></url>
-  <url><loc>https://kakanihomes.com/city/thane/</loc></url>
   <url><loc>https://kakanihomes.com/finance/</loc></url>
+  <url><loc>https://kakanihomes.com/hyderabad-real-estate/</loc></url>
   <url><loc>https://kakanihomes.com/</loc></url>
   <url><loc>https://kakanihomes.com/interiors/1bhk-interior-design/</loc></url>
   <url><loc>https://kakanihomes.com/interiors/2bhk-interior-design/</loc></url>
@@ -31,9 +26,13 @@
   <url><loc>https://kakanihomes.com/interiors/pooja-room/</loc></url>
   <url><loc>https://kakanihomes.com/interiors/wardrobe/</loc></url>
   <url><loc>https://kakanihomes.com/manage/</loc></url>
+  <url><loc>https://kakanihomes.com/mumbai-real-estate/</loc></url>
+  <url><loc>https://kakanihomes.com/nashik-real-estate/</loc></url>
+  <url><loc>https://kakanihomes.com/navi-mumbai-real-estate/</loc></url>
   <url><loc>https://kakanihomes.com/partner-with-us/</loc></url>
   <url><loc>https://kakanihomes.com/post/</loc></url>
   <url><loc>https://kakanihomes.com/privacy/</loc></url>
+  <url><loc>https://kakanihomes.com/pune-real-estate/</loc></url>
   <url><loc>https://kakanihomes.com/rent-vs-buy-calculator/</loc></url>
   <url><loc>https://kakanihomes.com/rent/apartments-for-rent-in-ahilyanagar/</loc></url>
   <url><loc>https://kakanihomes.com/rent/apartments-for-rent-in-bengaluru/</loc></url>
@@ -70,4 +69,5 @@
   <url><loc>https://kakanihomes.com/sale/villas-for-sale-in-pune/</loc></url>
   <url><loc>https://kakanihomes.com/sale/villas-for-sale-in-thane/</loc></url>
   <url><loc>https://kakanihomes.com/terms/</loc></url>
+  <url><loc>https://kakanihomes.com/thane-real-estate/</loc></url>
 </urlset>
