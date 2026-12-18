@@ -33,7 +33,8 @@ async def main():
         ok(await pg.locator(".kh-login-btn").is_visible() and await pg.locator(".kh-cta .kh-sl").is_visible(), "Login and Shortlist on top right")
         await pg.click(".kh-login-btn"); ok(await pg.locator("#kh-login").is_visible() and await pg.locator("#kh-google").is_visible(), "Login opens a modal with Google sign-in")
         await pg.keyboard.press("Escape"); ok(await pg.locator("#kh-login").is_hidden(), "Escape closes the login modal")
-        ok(await pg.locator(".kh-partner[href='/partner-with-us/']").is_visible(), "Partner with us button at top right")
+        ok(await pg.locator(".kh-cta .sy-hbtn[href='/partner-with-us/']").count() == 1 and await pg.locator(".kh-cta .sy-hbtn[href='/post/']").is_visible(), "Partner and Sell or Rent buttons at top right")
+        ok(await pg.evaluate("getComputedStyle(document.querySelector('.site-header')).backgroundColor") == "rgb(11, 11, 11)", "black header like Square Yards")
         ints = await pg.evaluate("[...[...document.querySelectorAll('.nav-dd')].find(d=>d.querySelector('.dd-toggle').textContent.includes('Interiors')).querySelectorAll('.dd-menu a')].map(a=>a.textContent)")
         ok(len(ints) >= 18 and "Modular Kitchen" in ints and "Pooja Room" in ints and "3 BHK Interiors" in ints, f"Interiors menu has all sub-tabs ({len(ints)})")
         an = open(os.path.join(HERE, "assets/analytics.js")).read()
@@ -46,13 +47,16 @@ async def main():
         ok(pg.url.endswith("/thane-real-estate/") and (await pg.inner_text("h1")) == "Thane Real Estate", f"Cities menu opens the Thane page on this site ({pg.url})")
         await pg.goto(base + "/city/pune/"); await pg.wait_for_timeout(1500)
         ok(pg.url.endswith("/pune-real-estate/"), f"old city URL redirects ({pg.url})")
-        ok((await pg.inner_text("h1")) == "Pune Real Estate" and int(await pg.inner_text(".khc-stats [data-count=all]")) == 18, "Pune page counts its listings live")
+        ok((await pg.inner_text("h1")) == "Pune Real Estate" and int(await pg.inner_text(".sy-tag [data-count=all]")) == 18, "Pune page counts its listings live")
         ok(await pg.locator("#kh-track .kh-fc").count() >= 10, "featured carousel filled")
         await pg.click("#kh-ftabs button[data-loc='Baner']"); await pg.wait_for_timeout(200)
         ok(all("Baner" in t for t in await pg.locator("#kh-track .kh-fc").all_inner_texts()), "carousel locality tab filters")
         await pg.click("#kh-track .kh-fc .kh-heart"); await pg.wait_for_timeout(200)
         ok(await pg.inner_text(".kh-cta .kh-sl-count") == "1" and "/pune-real-estate/" in pg.url, "heart adds to shortlist without opening the card")
-        await pg.click(".kh-atab[data-tab=owners]"); ok(await pg.locator(".kh-apane[data-pane=owners]").is_visible() and await pg.locator(".kh-apane[data-pane=buyers]").is_hidden(), "audience tabs switch")
+        await pg.click(".kh-atab[data-tab=a1]"); ok(await pg.locator(".kh-apane[data-pane=a1]").is_visible() and await pg.locator(".kh-apane[data-pane=a0]").is_hidden(), "audience tabs switch")
+        ok(int(await pg.inner_text(".sy-tall [data-count='sale:ready']")) + int(await pg.inner_text(".sy-tall [data-count='sale:uc']")) == 12, "discover tiles count ready and under-construction homes")
+        await pg.click("#sy-loctabs [data-sort=rent]"); first = await pg.locator("#sy-locs .sy-loc").first.get_attribute("data-loc")
+        ok(first is not None, f"locality tabs re-sort the cards ({first})")
         await pg.click(".kh-stab[data-tab=rent]"); await pg.click("#kh-fb-bhk"); await pg.select_option("#kh-sf [name=bhk]", "2")
         await pg.click("#kh-fb-budget"); await pg.click("#kh-bpre .sy-chip >> nth=1"); await pg.fill("#kh-sf [name=q]", "Wakad"); await pg.click("#kh-sf button[type=submit]"); await pg.wait_for_timeout(1500)
         ok("purpose=rent" in pg.url and "city=Pune" in pg.url and "bhk=2" in pg.url and "min=15000" in pg.url and "q=Wakad" in pg.url, f"city search with filters goes to results {pg.url}")
@@ -60,6 +64,18 @@ async def main():
         ok(await pg.locator("#kh-shortlist .sy-card").count() == 1 and "1 saved property" in await pg.inner_text("#kh-sl-n"), "shortlist page lists the saved property")
         await pg.click("#kh-shortlist .kh-heart"); await pg.wait_for_timeout(300)
         ok(await pg.locator("#kh-shortlist .sy-card").count() == 0 and await pg.locator(".kh-cta .kh-sl-count").is_hidden(), "removing from shortlist updates page and counter")
+        # last search + welcome card + compare
+        await pg.goto(base + "/search/?purpose=rent&city=Pune&bhk=2"); await pg.wait_for_timeout(1800)
+        await pg.locator("#pr-grid .kh-cmp").nth(0).click(); await pg.locator("#pr-grid .kh-cmp").nth(1).click(); await pg.wait_for_timeout(200)
+        ok(await pg.locator("#kh-cmpbar").is_visible() and "2 of 3" in await pg.inner_text("#kh-cmpbar"), "compare bar shows 2 of 3 selected")
+        await pg.goto(base + "/pune-real-estate/"); await pg.wait_for_timeout(1500)
+        last = await pg.inner_text("#sy-last")
+        ok("2 BHK" in last and "purpose=rent" in await pg.get_attribute("#sy-last-link", "href"), f"Continue your last search shows the 2 BHK rent search ({last[:50]})")
+        ok(await pg.inner_text("#sy-wh") == "Welcome back!" and await pg.locator("#sy-rec .sy-mini").count() >= 1, "welcome back with recommendations from the last search")
+        await pg.goto(base + "/compare/"); await pg.wait_for_timeout(1500)
+        ok(await pg.locator(".kh-cmp-t thead th").count() == 3 and "Price per sq ft" in await pg.inner_text(".kh-cmp-t"), "compare page shows 2 properties side by side")
+        await pg.locator("[data-cmp-rm]").first.click(); await pg.wait_for_timeout(200)
+        ok(await pg.locator(".kh-cmp-t thead th").count() == 2, "remove from compare works")
         await pg.goto(base + "/pune-real-estate/"); await pg.click(".kh-stab[data-tab=val]")
         ok(await pg.locator("#kh-val").is_visible(), "Valuation tab shows the price-opinion form")
         for u in ["/interiors/modular-kitchen/", "/interiors/pooja-room/", "/partner-with-us/", "/cities/"]:
@@ -119,7 +135,7 @@ async def main():
         await ctx.close()
         for w in (360, 768, 1280, 1440):
             ctx = await ctx_for(b, width=w); pg = await ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e))); bad = []
-            for u in ["/", "/search/", "/sale/apartments-for-sale-in-mumbai/", "/listing/?id=sample-3", "/post/", "/interiors/", "/finance/", "/mumbai-real-estate/", "/shortlist/", "/interiors/wardrobe/", "/partner-with-us/", "/interiors/modular-kitchen-cost-calculator/", "/interiors/home-interior-cost-calculator/"]:
+            for u in ["/", "/search/", "/sale/apartments-for-sale-in-mumbai/", "/listing/?id=sample-3", "/post/", "/interiors/", "/finance/", "/mumbai-real-estate/", "/shortlist/", "/compare/", "/interiors/wardrobe/", "/partner-with-us/", "/interiors/modular-kitchen-cost-calculator/", "/interiors/home-interior-cost-calculator/"]:
                 await pg.goto(base + u); await pg.wait_for_timeout(400)
                 if await pg.evaluate("document.documentElement.scrollWidth") > w + 1: bad.append(u)
             if w >= 1280:

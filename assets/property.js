@@ -28,7 +28,7 @@
       '<dl class="sy-facts"><div><dt>Carpet area</dt><dd>' + esc(p.area) + " sq ft</dd></div><div><dt>Status</dt><dd>" + esc(status(p) || "—") + "</dd></div>" +
       "<div><dt>Furnishing</dt><dd>" + esc(p.furnish || "—") + "</dd></div><div><dt>Floor</dt><dd>" + esc(p.floor || "—") + "</dd></div></dl>" +
       '<div class="sy-card-f"><span class="pr-by">' + (isS(p) ? "Sample listing · not real" : "Posted by owner") + (p.postedOn ? " · " + esc(p.postedOn) : "") + "</span>" +
-      '<a class="btn btn-accent btn-sm" href="' + href + '#property-enquiry-form">Contact</a></div></div></article>';
+      (window.KH_SITE ? '<button type="button" class="kh-cmp" data-pid="' + esc(p.id) + '">+ Compare</button>' : "") + '<a class="btn btn-accent btn-sm" href="' + href + '#property-enquiry-form">Contact</a></div></div></article>';
   }
   function mini(p) { return '<a class="pr-item" href="/listing/?id=' + encodeURIComponent(p.id) + '">' + img(p, "pr-img") + '<div class="pr-body"><b class="pr-price">' + esc(price(p)) + "</b><h3>" + esc(title(p)) + "</h3><p>" + esc(p.locality) + ", " + esc(p.city) + '</p><p class="pr-meta">' + esc(p.area) + " sq ft · " + esc(p.furnish) + "</p></div></a>"; }
 
