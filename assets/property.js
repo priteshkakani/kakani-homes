@@ -17,7 +17,8 @@
   var isS = function (p) { return p.sample || /^(demo|sample)-/.test(p.id); };
   var psf = function (p) { return p.purpose === "sell" && p.area ? Math.round(p.price / p.area) : 0; };
   var status = function (p) { return p.age === "Under construction" ? "Under construction" : p.age ? "Ready to move" : ""; };
-  var img = function (p, cls) { return '<div class="' + cls + '" aria-hidden="true" style="--h:' + ((p.lat || 1) * 997 % 360 | 0) + '"><span>' + (ICON[p.ptype] || "🏠") + "</span>" + (isS(p) ? '<b class="pr-sample">SAMPLE</b>' : "") + "</div>"; };
+  var heart = function (p) { return window.KH_SITE ? '<button type="button" class="kh-heart" data-pid="' + esc(p.id) + '" aria-label="Shortlist this property" aria-pressed="false">♡</button>' : ""; };
+  var img = function (p, cls) { return '<div class="' + cls + '" style="--h:' + ((p.lat || 1) * 997 % 360 | 0) + '"><span aria-hidden="true">' + (ICON[p.ptype] || "🏠") + "</span>" + (isS(p) ? '<b class="pr-sample">SAMPLE</b>' : "") + heart(p) + "</div>"; };
 
   function card(p) {
     var href = "/listing/?id=" + encodeURIComponent(p.id);
@@ -57,8 +58,11 @@
     }
     if ($("#pr-grid")) renderSearch();
     if ($("#pr-detail")) renderDetail();
+    document.dispatchEvent(new CustomEvent("kw:props", { detail: ROWS }));
   }
   window.kwPropInit = init;
+  window.kwPropCard = card; window.kwPropMini = mini; window.kwPropTitle = title; window.kwPropPrice = price;
+  window.kwPropRows = function () { return ROWS; };
 
   /* ---- search: list and map views ---- */
   var F = $("#pr-filter"), SY = $("#sy"), PAGE = 20, shown = PAGE, VIEW = qs.get("view") === "map" ? "map" : "list", MAP = null, LAYER = null, LAST = [];
@@ -174,9 +178,10 @@
     if (window.kwEvent) window.kwEvent("property_view", { product: p.purpose, label: p.city });
   }
 
-  if (!window.KW_FIREBASE || !window.KW_FIREBASE.apiKey) { if ($("#pr-grid") || $("#pr-latest") || $("#pr-detail")) init([]); }
+  if (!window.KW_FIREBASE || !window.KW_FIREBASE.apiKey) { if ($("#pr-grid") || $("#pr-latest") || $("#pr-detail") || $("#kh-props")) init([]); }
   else if (window.kwProps) init(window.kwProps);
-  else setTimeout(function () { if (!ROWS && ($("#pr-grid") || $("#pr-latest") || $("#pr-detail"))) init(window.kwProps || []); }, 6000);
+  else if ($("#kh-props") && !$("#pr-grid") && !$("#pr-latest") && !$("#pr-detail")) { /* filled when auth.js delivers rows */ }
+  else setTimeout(function () { if (!ROWS && ($("#pr-grid") || $("#pr-latest") || $("#pr-detail") || $("#kh-props"))) init(window.kwProps || []); }, 6000);
 
   /* ---- post property: pack details into the lead (owner contact never goes into the public list) ---- */
   var post = $("#property-post-form");
